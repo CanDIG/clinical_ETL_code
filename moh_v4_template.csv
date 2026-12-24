@@ -6,11 +6,13 @@ DONOR.INDEX.submitter_donor_id, {single_val(DONOR_SHEET.submitter_donor_id)}
 DONOR.INDEX.gender, {single_val(DONOR_SHEET.gender)}
 DONOR.INDEX.sex_at_birth, {single_val(DONOR_SHEET.sex_at_birth)}
 DONOR.INDEX.is_deceased, {single_val(DONOR_SHEET.is_deceased)}
-DONOR.INDEX.lost_to_follow_up, {single_val(DONOR_SHEET.lost_to_follow_up)}
+DONOR.INDEX.lost_to_followup, {single_val(DONOR_SHEET.lost_to_followup)}
 DONOR.INDEX.lost_to_followup_reason, {single_val(DONOR_SHEET.lost_to_followup_reason)}
 DONOR.INDEX.cause_of_death, {single_val(DONOR_SHEET.cause_of_death)}
 DONOR.INDEX.date_of_birth, {date_interval(DONOR_SHEET.date_of_birth)}
+DONOR.INDEX.date_of_birth_missing_reason, {missing_reason(DONOR_SHEET.date_of_birth)}
 DONOR.INDEX.date_of_death, {date_interval(DONOR_SHEET.date_of_death)}
+DONOR.INDEX.date_of_death_missing_reason, {missing_reason(DONOR_SHEET.date_of_death)}
 DONOR.INDEX.date_of_death_is_estimated, {date_interval(DONOR_SHEET.date_of_death_is_estimated)}
 DONOR.INDEX.date_resolution, {single_val(DONOR_SHEET.date_resolution)}
 DONOR.INDEX.program_id, {single_val(DONOR_SHEET.program_id)}
@@ -18,6 +20,7 @@ DONOR.INDEX.primary_diagnoses.INDEX, {indexed_on(PRIMARY_DIAGNOSES_SHEET.submitt
 DONOR.INDEX.primary_diagnoses.INDEX.submitter_primary_diagnosis_id, {single_val(PRIMARY_DIAGNOSES_SHEET.submitter_primary_diagnosis_id)}
 DONOR.INDEX.primary_diagnoses.INDEX.primary_site, {single_val(PRIMARY_DIAGNOSES_SHEET.primary_site)}
 DONOR.INDEX.primary_diagnoses.INDEX.date_of_diagnosis, {date_interval(PRIMARY_DIAGNOSES_SHEET.date_of_diagnosis)}
+DONOR.INDEX.primary_diagnoses.INDEX.date_of_diagnosis_missing_reason, {missing_reason(PRIMARY_DIAGNOSES_SHEET.date_of_diagnosis)}
 DONOR.INDEX.primary_diagnoses.INDEX.cancer_type_code, {single_val(PRIMARY_DIAGNOSES_SHEET.cancer_type_code)}
 DONOR.INDEX.primary_diagnoses.INDEX.basis_of_diagnosis, {single_val(PRIMARY_DIAGNOSES_SHEET.basis_of_diagnosis)}
 DONOR.INDEX.primary_diagnoses.INDEX.laterality, {single_val(PRIMARY_DIAGNOSES_SHEET.laterality)}
@@ -35,6 +38,7 @@ DONOR.INDEX.primary_diagnoses.INDEX.specimens.INDEX, {indexed_on(SPECIMENS_SHEET
 DONOR.INDEX.primary_diagnoses.INDEX.specimens.INDEX.submitter_specimen_id, {single_val(SPECIMENS_SHEET.submitter_specimen_id)}
 DONOR.INDEX.primary_diagnoses.INDEX.specimens.INDEX.submitter_treatment_id, {single_val(SPECIMENS_SHEET.submitter_treatment_id)}
 DONOR.INDEX.primary_diagnoses.INDEX.specimens.INDEX.specimen_collection_date, {date_interval(SPECIMENS_SHEET.specimen_collection_date)}
+DONOR.INDEX.primary_diagnoses.INDEX.specimens.INDEX.specimen_collection_date_missing_reason, {missing_reason(SPECIMENS_SHEET.specimen_collection_date)}
 DONOR.INDEX.primary_diagnoses.INDEX.specimens.INDEX.specimen_storage, {single_val(SPECIMENS_SHEET.specimen_storage)}
 DONOR.INDEX.primary_diagnoses.INDEX.specimens.INDEX.specimen_processing, {single_val(SPECIMENS_SHEET.specimen_processing)}
 DONOR.INDEX.primary_diagnoses.INDEX.specimens.INDEX.tumour_histological_type, {single_val(SPECIMENS_SHEET.tumour_histological_type)}
@@ -57,7 +61,9 @@ DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.submitter_treatment_id, {si
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.treatment_type, {pipe_delim(TREATMENTS_SHEET.treatment_type)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.is_primary_treatment, {single_val(TREATMENTS_SHEET.is_primary_treatment)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.treatment_start_date, {date_interval(TREATMENTS_SHEET.treatment_start_date)}
+DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.treatment_start_date_missing_reason, {missing_reason(TREATMENTS_SHEET.treatment_start_date)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.treatment_end_date, {date_interval(TREATMENTS_SHEET.treatment_end_date)}
+DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.treatment_end_date_missing_reason, {missing_reason(TREATMENTS_SHEET.treatment_end_date)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.treatment_intent, {single_val(TREATMENTS_SHEET.treatment_intent)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.treatment_setting, {single_val(TREATMENTS_SHEET.treatment_setting)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.response_to_treatment_criteria_method, {single_val(TREATMENTS_SHEET.response_to_treatment_criteria_method)}
@@ -70,7 +76,9 @@ DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.da
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.number_of_cycles, {set_neg_99_blank_int(SYSTEMIC_THERAPIES_SHEET.number_of_cycles)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.number_of_cycles_not_available, {numeric_not_available(SYSTEMIC_THERAPIES_SHEET.number_of_cycles)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.start_date, {date_interval(SYSTEMIC_THERAPIES_SHEET.start_date)}
+DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.start_date_missing_reason, {missing_reason(SYSTEMIC_THERAPIES_SHEET.start_date)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.end_date, {date_interval(SYSTEMIC_THERAPIES_SHEET.end_date)}
+DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.end_date_missing_reason, {missing_reason(SYSTEMIC_THERAPIES_SHEET.end_date)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.drug_reference_database, {single_val(SYSTEMIC_THERAPIES_SHEET.drug_reference_database)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.drug_name, {single_val(SYSTEMIC_THERAPIES_SHEET.drug_name)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.systemic_therapies.INDEX.drug_reference_identifier, {single_val(SYSTEMIC_THERAPIES_SHEET.drug_reference_identifier)}
@@ -112,7 +120,9 @@ DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapi
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.radionuclide, {single_val(RADIOPHARMACEUTICAL_THERAPIES_SHEET.radionuclide)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.radionuclide_other, {single_val(RADIOPHARMACEUTICAL_THERAPIES_SHEET.radionuclide_other)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.start_date, {date_interval(RADIOPHARMACEUTICAL_THERAPIES_SHEET.start_date)}
+DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.start_date_missing_reason, {missing_reason(RADIOPHARMACEUTICAL_THERAPIES_SHEET.start_date)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.end_date, {date_interval(RADIOPHARMACEUTICAL_THERAPIES_SHEET.end_date)}
+DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.end_date_missing_reason, {missing_reason(RADIOPHARMACEUTICAL_THERAPIES_SHEET.end_date)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.cumulative_drug_dose, {set_neg_99_blank_float(RADIOPHARMACEUTICAL_THERAPIES_SHEET.cumulative_drug_dose)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.cumulative_drug_dose_not_available, {numeric_not_available(RADIOPHARMACEUTICAL_THERAPIES_SHEET.cumulative_drug_dose)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapies.INDEX.drug_dose_units, {single_val(RADIOPHARMACEUTICAL_THERAPIES_SHEET.drug_dose_units)}
@@ -124,17 +134,21 @@ DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.radiopharmaceutical_therapi
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX, {indexed_on(FOLLOWUPS_SHEET.submitter_treatment_id)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.submitter_follow_up_id, {single_val(FOLLOWUPS_SHEET.submitter_follow_up_id)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.date_of_followup, {date_interval(FOLLOWUPS_SHEET.date_of_followup)}
+DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.date_of_followup_missing_reason, {missing_reason(FOLLOWUPS_SHEET.date_of_followup)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.disease_status_at_followup, {single_val(FOLLOWUPS_SHEET.disease_status_at_followup)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.relapse_type, {single_val(FOLLOWUPS_SHEET.relapse_type)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.date_of_relapse, {date_interval(FOLLOWUPS_SHEET.date_of_relapse)}
+DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.date_of_relapse_missing_reason, {missing_reason(FOLLOWUPS_SHEET.date_of_relapse)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.method_of_progression_status, {pipe_delim(FOLLOWUPS_SHEET.method_of_progression_status)}
 DONOR.INDEX.primary_diagnoses.INDEX.treatments.INDEX.followups.INDEX.anatomic_site_progression_or_recurrence, {pipe_delim(FOLLOWUPS_SHEET.anatomic_site_progression_or_recurrence)}
 DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX, {indexed_on(FOLLOWUPS_SHEET.submitter_primary_diagnosis_id)}
 DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.submitter_follow_up_id, {single_val(FOLLOWUPS_SHEET.submitter_follow_up_id)}
 DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.date_of_followup, {date_interval(FOLLOWUPS_SHEET.date_of_followup)}
+DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.date_of_followup_missing_reason, {missing_reason(FOLLOWUPS_SHEET.date_of_followup)}
 DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.disease_status_at_followup, {single_val(FOLLOWUPS_SHEET.disease_status_at_followup)}
 DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.relapse_type, {single_val(FOLLOWUPS_SHEET.relapse_type)}
 DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.date_of_relapse, {date_interval(FOLLOWUPS_SHEET.date_of_relapse)}
+DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.date_of_relapse_missing_reason, {missing_reason(FOLLOWUPS_SHEET.date_of_relapse)}
 DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.method_of_progression_status, {pipe_delim(FOLLOWUPS_SHEET.method_of_progression_status)}
 DONOR.INDEX.primary_diagnoses.INDEX.followups.INDEX.anatomic_site_progression_or_recurrence, {pipe_delim(FOLLOWUPS_SHEET.anatomic_site_progression_or_recurrence)}
 DONOR.INDEX.comorbidities.INDEX, {indexed_on(COMORBIDITIES_SHEET.submitter_donor_id)}
@@ -156,6 +170,7 @@ DONOR.INDEX.biomarkers.INDEX.submitter_primary_diagnosis_id, {single_val(BIOMARK
 DONOR.INDEX.biomarkers.INDEX.submitter_treatment_id, {single_val(BIOMARKERS_SHEET.submitter_treatment_id)}
 DONOR.INDEX.biomarkers.INDEX.submitter_follow_up_id, {single_val(BIOMARKERS_SHEET.submitter_follow_up_id)}
 DONOR.INDEX.biomarkers.INDEX.test_date, {date_interval(BIOMARKERS_SHEET.test_date)}
+DONOR.INDEX.biomarkers.INDEX.test_date_missing_reason, {missing_reason(BIOMARKERS_SHEET.test_date)}
 DONOR.INDEX.biomarkers.INDEX.psa_level, {set_neg_99_blank_int(BIOMARKERS_SHEET.psa_level)}
 DONOR.INDEX.biomarkers.INDEX.psa_level_not_available, {numeric_not_available(BIOMARKERS_SHEET.psa_level)}
 DONOR.INDEX.biomarkers.INDEX.ca125, {set_neg_99_blank_int(BIOMARKERS_SHEET.ca125)}
@@ -178,9 +193,11 @@ DONOR.INDEX.biomarkers.INDEX.hpv_strain, {pipe_delim(BIOMARKERS_SHEET.hpv_strain
 DONOR.INDEX.followups.INDEX, {moh_indexed_on_donor_if_others_absent(FOLLOWUPS_SHEET.submitter_donor_id)}
 DONOR.INDEX.followups.INDEX.submitter_follow_up_id, {single_val(FOLLOWUPS_SHEET.submitter_follow_up_id)}
 DONOR.INDEX.followups.INDEX.date_of_followup, {date_interval(FOLLOWUPS_SHEET.date_of_followup)}
+DONOR.INDEX.followups.INDEX.date_of_followup_missing_reason, {missing_reason(FOLLOWUPS_SHEET.date_of_followup)}
 DONOR.INDEX.followups.INDEX.disease_status_at_followup, {single_val(FOLLOWUPS_SHEET.disease_status_at_followup)}
 DONOR.INDEX.followups.INDEX.relapse_type, {single_val(FOLLOWUPS_SHEET.relapse_type)}
 DONOR.INDEX.followups.INDEX.date_of_relapse, {date_interval(FOLLOWUPS_SHEET.date_of_relapse)}
+DONOR.INDEX.followups.INDEX.date_of_relapse_missing_reason, {missing_reason(FOLLOWUPS_SHEET.date_of_relapse)}
 DONOR.INDEX.followups.INDEX.method_of_progression_status, {pipe_delim(FOLLOWUPS_SHEET.method_of_progression_status)}
 DONOR.INDEX.followups.INDEX.anatomic_site_progression_or_recurrence, {pipe_delim(FOLLOWUPS_SHEET.anatomic_site_progression_or_recurrence)}
 ## PROGRAM (ProgramIngestSchema)

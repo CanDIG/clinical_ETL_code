@@ -8,28 +8,14 @@ A class for the representation of a ProgramWithClinicalData (MoHCCN data model v
 """
 
 class MoHSchemaV4(BaseSchema):
-    schema_name = "ProgramWithClinicalDataSchema"
-    base_name = "PROGRAM"
+    # The MoHCCN v4 clinical packet is rooted at the donor (DonorWithClinicalDataSchema).
+    # Program metadata is a separate, standalone ingestable object (ProgramIngestSchema)
+    # and is handled as a second root; see program_validation_schema and root_specs().
+    schema_name = "DonorWithClinicalDataSchema"
+    base_name = "DONOR"
 
     ## Following are specific checks for required fields in the MoH data model, as well as checks for conditionals specified in the model.
     validation_schema = {
-        "programs": {
-            "id": "program_id",
-            "name": "Program",
-            "required_fields": [
-                "program_id",
-                "program_name",
-                "program_description",
-                "status",
-                "context",
-                "principal_investigators",
-                "lead_organizations",
-                "funding_sources",
-            ],
-            "nested_schemas": [
-                "donors"
-            ]
-        },
         "donors": {
             "id": "submitter_donor_id",
             "name": "Donor",
@@ -38,9 +24,7 @@ class MoHSchemaV4(BaseSchema):
                 "gender",
                 "sex_at_birth",
                 "is_deceased",
-                "program_id",
-                "date_resolution",
-                "date_of_birth",
+                "date_resolution"
             ],
             "nested_schemas": [
                 "primary_diagnoses",
@@ -55,7 +39,6 @@ class MoHSchemaV4(BaseSchema):
             "name": "Primary Diagnosis",
             "required_fields": [
                 "submitter_primary_diagnosis_id",
-                "date_of_diagnosis",
                 "cancer_type_code",
                 "primary_site",
                 "basis_of_diagnosis",
@@ -63,7 +46,6 @@ class MoHSchemaV4(BaseSchema):
             "nested_schemas": [
                 "specimens",
                 "treatments",
-                "biomarkers",
                 "followups"
             ]
         },
@@ -72,16 +54,13 @@ class MoHSchemaV4(BaseSchema):
             "name": "Specimen",
             "required_fields": [
                 "submitter_specimen_id",
-                "specimen_collection_date",
-                "specimen_storage",
-                "specimen_anatomic_location",
                 "specimen_type",
                 "specimen_tissue_source",
-                "tumour_normal_designation"
+                "tumour_normal_designation",
+                "specimen_anatomic_location",
             ],
             "nested_schemas": [
-                "sample_registrations",
-                "biomarkers"
+                "sample_registrations"
             ]
         },
         "sample_registrations": {
@@ -100,15 +79,14 @@ class MoHSchemaV4(BaseSchema):
                 "submitter_treatment_id",
                 "treatment_type",
                 "is_primary_treatment",
-                "treatment_start_date",
                 "treatment_intent",
             ],
             "nested_schemas": [
                 "systemic_therapies",
                 "radiations",
                 "surgeries",
-                "followups",
-                "biomarkers"
+                "radiopharmaceutical_therapies",
+                "followups"
             ]
         },
         "systemic_therapies": {
@@ -116,7 +94,6 @@ class MoHSchemaV4(BaseSchema):
             "name": "Systemic Therapy",
             "required_fields": [
                 "systemic_therapy_type",
-                "start_date",
                 "drug_reference_database",
                 "drug_reference_identifier",
                 "drug_name",
@@ -130,7 +107,6 @@ class MoHSchemaV4(BaseSchema):
                 "radiation_therapy_modality",
                 "radiation_therapy_type",
                 "anatomical_site_irradiated",
-                "radiation_therapy_fractions",
                 "radiation_therapy_dosage"
             ],
             "nested_schemas": []
@@ -154,10 +130,9 @@ class MoHSchemaV4(BaseSchema):
             "required_fields": [
                 "rxnorm_code",
                 "agent_name",
-                "start_date",
-                "cumulative_drug_dose",
                 "drug_dose_units"
-            ]
+            ],
+            "nested_schemas": []
         },
         "biomarkers": {
             "id": None,
@@ -170,12 +145,9 @@ class MoHSchemaV4(BaseSchema):
             "name": "Follow Up",
             "required_fields": [
                 "submitter_follow_up_id",
-                "date_of_followup",
                 "disease_status_at_followup"
             ],
-            "nested_schemas": [
-                "biomarkers"
-            ]
+            "nested_schemas": []
         },
         "comorbidities": {
             "id": None,
@@ -193,6 +165,34 @@ class MoHSchemaV4(BaseSchema):
         }
     }
 
+    ## Program metadata is a separate top-level ingestable object in v4 (ProgramIngestSchema).
+    ## It is validated as its own root, not nested under donors.
+    program_validation_schema = {
+        "programs": {
+            "id": "program_id",
+            "name": "Program",
+            "required_fields": [
+                "program_id",
+                "program_name",
+                "program_description",
+                "status",
+                "context",
+                "principal_investigators",
+                "lead_organizations",
+                "funding_sources",
+            ],
+            "nested_schemas": []
+        }
+    }
+
+    def root_specs(self):
+        # v4 emits two top-level arrays: donors (clinical tree) and programs (metadata).
+        # Each tuple is (openapi component name, sheet-name prefix, validation schema).
+        return [
+            (self.schema_name, self.base_name, self.validation_schema),
+            ("ProgramIngestSchema", "PROGRAM", self.program_validation_schema),
+        ]
+
     def validate_programs(self, map_json):
         for prop in map_json:
             match prop:
@@ -204,26 +204,36 @@ class MoHSchemaV4(BaseSchema):
     def validate_donors(self, map_json):
         for prop in map_json:
             match prop:
+                case "date_of_birth":
+                    self._validate_missing_reason(map_json, "date_of_birth")
+                case "date_of_death":
+                    self._validate_missing_reason(map_json, "date_of_death")
                 case "is_deceased":
                     if map_json["is_deceased"] == "Yes":
                         if "cause_of_death" not in map_json:
                             self.warn("cause_of_death required if is_deceased = Yes")
                         if "date_of_death" not in map_json:
                             self.warn("date_of_death required if is_deceased = Yes")
-                # TODO: add logic for date_of_death_is_estimated
+                        if "date_of_death_is_estimated" not in map_json:
+                            self.warn("date_of_death_is_estimated required if is_deceased = Yes")
                 case "lost_to_followup_reason":
                     if map_json["lost_to_followup_reason"] is not None:
-                        if "lost_to_followup" not in map_json:
+
+                        if ("lost_to_followup" in map_json and map_json["lost_to_followup"] != "Yes") or "lost_to_followup" not in map_json:
                             self.warn(
                                 "lost_to_followup_reason should only be submitted if lost_to_followup == Yes")
                 case "lost_to_followup":
                     if map_json["lost_to_followup"] == "Yes":
                         if "lost_to_followup_reason" not in map_json:
                             self.warn("lost_to_followup_reason required if lost_to_followup == Yes")
+                case "date_of_death_is_estimated":
+                    if map_json["date_of_death_is_estimated"] is not None:
+                        if map_json["is_deceased"] != "Yes" and map_json["date_of_death_is_estimated"] != "Not applicable":
+                            self.fail("date_of_death_is_estimated should be Not applicable if is_deceased is not Yes")
                 case "cause_of_death":
                     if map_json["cause_of_death"] is not None:
-                        if map_json["is_deceased"] in ["No", "Not available"]:
-                            self.fail("cause_of_death should only be submitted if is_deceased = Yes")
+                        if map_json["is_deceased"] != "Yes" and map_json["cause_of_death"] != "Not applicable":
+                            self.fail("cause_of_death should be Not applicable if is_deceased is not Yes")
                 case "primary_diagnoses":
                     birth = None
                     death = None
@@ -307,15 +317,18 @@ class MoHSchemaV4(BaseSchema):
             self.warn("A primary_diagnosis is required for donors")
 
     def validate_primary_diagnoses(self, map_json):
-        if map_json["date_of_diagnosis"] is None:
+        if "date_of_diagnosis" not in map_json or map_json["date_of_diagnosis"] is None:
             self.warn("NOTE: cannot calculate any date intervals for this patient without date_of_diagnosis")
         if "clinical_tumour_staging_system" not in map_json and "pathological_tumour_staging_system" not in map_json:
-                    self.warn("Either clinical_tumour_staging_system or pathological_staging_system is required")
+            self.warn("Either clinical_tumour_staging_system or pathological_staging_system is required")
         for prop in map_json:
-            if prop == "clinical_tumour_staging_system":
-                self.validate_staging_system(map_json, "clinical")
-            elif prop == "pathological_tumour_staging_system":
-                self.validate_staging_system(map_json, "pathological")
+            match prop:
+                case "date_of_diagnosis":
+                    self._validate_missing_reason(map_json, "date_of_diagnosis")
+                case "clinical_tumour_staging_system":
+                    self.validate_staging_system(map_json, "clinical")
+                case "pathological_tumour_staging_system":
+                    self.validate_staging_system(map_json, "pathological")
 
     def validate_staging_system(self, map_json, staging_type):
         if "AJCC" in map_json[f"{staging_type}_tumour_staging_system"]:
@@ -333,14 +346,17 @@ class MoHSchemaV4(BaseSchema):
 
     def validate_specimens(self, map_json):
         for prop in map_json:
-            if "tumour_normal_designation" in prop and prop["tumour_normal_designation"] == "Tumour":
+            if prop == "specimen_collection_date":
+                self._validate_missing_reason(map_json, "specimen_collection_date")
+            elif "tumour_normal_designation" in map_json and map_json[prop] == "Tumour":
                 required_fields = [
                     "reference_pathology_confirmed_diagnosis",
                     "reference_pathology_confirmed_tumour_presence",
                     "tumour_grading_system",
                     "tumour_grade",
                     "percent_tumour_cells_range",
-                    "percent_tumour_cells_measurement_method"
+                    "percent_tumour_cells_measurement_method",
+                    "tumour_histological_type"
                 ]
                 for f in required_fields:
                     if f not in map_json:
@@ -350,6 +366,9 @@ class MoHSchemaV4(BaseSchema):
         return
 
     def validate_treatments(self, map_json):
+        self._validate_missing_reason(map_json, "treatment_start_date")
+        self._validate_missing_reason(map_json, "treatment_end_date")
+        self._validate_date_interval(map_json, "treatment_start_date", "treatment_end_date")
         for prop in map_json:
             if prop == "status_of_treatment":
                 if map_json[prop] != "Treatment ongoing":
@@ -357,17 +376,19 @@ class MoHSchemaV4(BaseSchema):
                         self.warn("Treatment end date is required if status_of_treatment != Treatment ongoing")
                     if "systemic_therapies" in map_json:
                         for therapy in map_json["systemic_therapies"]:
-                            if therapy["end_date"] not in map_json:
-                                self.warn("Systemic therapy end date should be submitted if status_of_treatment != Treatment ongoing")
+                            if "end_date" not in therapy or therapy["end_date"] == None:
+                                if "end_date_missing_reason" not in therapy or therapy["end_date_missing_reason"] == None:
+                                    self.warn("Systemic therapy end date should be submitted if status_of_treatment != Treatment ongoing")
                     if "radiopharmaceutical_therapies" in map_json:
                         for therapy in map_json["radiopharmaceutical_therapies"]:
-                            if therapy["end_date"] not in map_json:
-                                self.warn(
-                                    "Radiopharmaceutical Therapy end date should be submitted if status_of_treatment != Treatment ongoing")
+                            if "end_date" not in therapy or therapy["end_date"] == None:
+                                if "end_date_missing_reason" not in therapy or therapy["end_date_missing_reason"] == None:
+                                    self.warn(
+                                        "Radiopharmaceutical Therapy end date should be submitted if status_of_treatment != Treatment ongoing")
                 else:
                     if "treatment_end_date" in map_json:
                         self.fail("Treatment end date should not be submitted if status_of_treatment == Treatment ongoing")
-            if prop == "treatment_type" and map_json["treatment_type"] is not None:
+            elif prop == "treatment_type" and map_json["treatment_type"] is not None:
                 for t_type in map_json["treatment_type"]:
                     match t_type:
                         case "Systemic therapy":
@@ -384,64 +405,53 @@ class MoHSchemaV4(BaseSchema):
                                 self.warn("Treatment type Radiopharmaceutical Therapy should have one or more radiopharmaceutical_therapies submitted")
             elif prop == "treatment_start_date" and map_json["treatment_start_date"] is not None:
                 if "treatment_end_date" in map_json and map_json["treatment_end_date"] is not None:
-                    if "dict" in str(type(map_json["treatment_start_date"])):
-                        treatment_start = map_json["treatment_start_date"]["month_interval"]
-                        treatment_end = map_json["treatment_end_date"]["month_interval"]
-                    else:
-                        treatment_start = dateparser.parse(map_json["treatment_start_date"]).date()
-                        treatment_end = dateparser.parse(map_json["treatment_end_date"]).date()
-                    if treatment_start > treatment_end:
-                        self.fail("Treatment start cannot be after treatment end.")
-                    
                     if "systemic_therapies" in map_json and len(map_json["systemic_therapies"]) > 0:
                         for therapy in map_json["systemic_therapies"]:
-                            if "start_date" in therapy and therapy["start_date"] not in [None, '']:
-                                if "dict" in str(type(therapy["start_date"])):
-                                    therapy_start = therapy["start_date"]['month_interval']
-                                else:
-                                    therapy_start = dateparser.parse(therapy["start_date"]).date()
-                                if therapy_start < treatment_start:
-                                    self.fail(
-                                        "Systemic therapy start date cannot be earlier than its treatment start date.")
-                            if "end_date" in therapy and therapy["end_date"] not in [None, '']:
-                                if "dict" in str(type(therapy["end_date"])):
-                                    therapy_end = therapy["end_date"]["month_interval"]
-                                else:
-                                    therapy_end = dateparser.parse(therapy["treatment_end_date"]).date()
-                                if therapy_end > treatment_end:
-                                    self.fail("Systemic therapy end date cannot be after its treatment end date.")
+                            therapy["treatment_start_date"] = map_json["treatment_start_date"]
+                            therapy["treatment_end_date"] = map_json["treatment_end_date"]
+                            self._validate_date_interval(therapy, "treatment_start_date", "start_date", name="Systemic therapy")
+                            self._validate_date_interval(therapy, "end_date", "treatment_end_date", name="Systemic therapy")
+                            therapy.pop("treatment_start_date")
+                            therapy.pop("treatment_end_date")
 
     def validate_systemic_therapies(self, map_json):
+        self._validate_missing_reason(map_json, "start_date")
+        self._validate_missing_reason(map_json, "end_date")
+        self._validate_date_interval(map_json, "start_date", "end_date")
+
+        self._validate_missing_reason(map_json, "days_per_cycle")
+        self._validate_missing_reason(map_json, "number_of_cycles")
+        self._validate_missing_reason(map_json, "prescribed_cumulative_drug_dose")
+        self._validate_missing_reason(map_json, "actual_cumulative_drug_dose")
+
         if "drug_dose_units" not in map_json or map_json["drug_dose_units"] is None:
             for x in ["prescribed_cumulative_drug_dose", "actual_cumulative_drug_dose"]:
                 if x in map_json and map_json[x] is not None:
                     self.warn(f"drug_dose_units required if {x} is submitted")
-        for prop in map_json:
-            if prop == "start_date" and map_json["start_date"] is not None:
-                start = None
-                end = None
-                if "end_date" in map_json and map_json["end_date"] is not None:
-                    if "dict" in str(type(map_json["start_date"])):
-                        if "month_interval" in map_json["start_date"]:
-                            start = map_json["start_date"]["month_interval"]
-                        if "month_interval" in map_json["end_date"]:
-                            end = map_json["end_date"]["month_interval"]
-                    else:
-                        start = dateparser.parse(map_json["start_date"]).date()
-                        end = dateparser.parse(map_json["end_date"]).date()
-                    if start and end and start > end:
-                        self.fail("Systemic therapy start cannot be after systemic therapy end.")
 
     def validate_radiations(self, map_json):
+        self._validate_missing_reason(map_json, "radiation_therapy_fractions")
+        self._validate_missing_reason(map_json, "radiation_therapy_dosage")
+
         for prop in map_json:
             if prop == "radiation_boost" and map_json["radiation_boost"] == "Yes":
                 if "reference_radiation_treatment_id" not in map_json or map_json["reference_radiation_treatment_id"] is None:
                     self.warn("reference_radiation_treatment_id required if radiation_boost = Yes")
 
     def validate_surgeries(self, map_json):
-        return
+        self._validate_missing_reason(map_json, "tumour_length")
+        self._validate_missing_reason(map_json, "tumour_width")
+        self._validate_missing_reason(map_json, "greatest_dimension_tumour")
 
     def validate_radiopharmaceutical_therapies(self, map_json):
+        self._validate_missing_reason(map_json, "start_date")
+        self._validate_missing_reason(map_json, "end_date")
+        self._validate_date_interval(map_json, "start_date", "end_date")
+
+        self._validate_missing_reason(map_json, "cumulative_drug_dose")
+        self._validate_missing_reason(map_json, "mass_value")
+        self._validate_missing_reason(map_json, "number_of_cycles")
+
         if "radionuclide" not in map_json and "radionuclide_other" not in map_json:
             self.fail("radionuclide_other required if radionuclide is not submitted")
         for prop in map_json:
@@ -452,6 +462,9 @@ class MoHSchemaV4(BaseSchema):
                     if "mass_unit_ucum" not in map_json or map_json["mass_unit_ucum"] is None:
                         self.warn("mass_unit_ucum required if mass_value is submitted")
     def validate_followups(self, map_json):
+        self._validate_missing_reason(map_json, "date_of_followup")
+        self._validate_missing_reason(map_json, "date_of_relapse")
+
         for prop in map_json:
             if prop == "disease_status_at_followup":
                 states = [
@@ -474,6 +487,14 @@ class MoHSchemaV4(BaseSchema):
                             self.warn(f"anatomic_site_progression_or_recurrence is required if disease_status_at_followup is {map_json['disease_status_at_followup']}")
 
     def validate_biomarkers(self, map_json):
+        self._validate_missing_reason(map_json, "test_date")
+        self._validate_missing_reason(map_json, "psa_level")
+        self._validate_missing_reason(map_json, "ca125")
+        self._validate_missing_reason(map_json, "cea")
+        self._validate_missing_reason(map_json, "ca19_9")
+        self._validate_missing_reason(map_json, "er_percent_positive")
+        self._validate_missing_reason(map_json, "pr_percent_positive")
+
         for prop in map_json:
             match prop:
                 case "hpv_pcr_status":
@@ -506,3 +527,25 @@ class MoHSchemaV4(BaseSchema):
                 elif prop == "pack_years_smoked":
                     if not is_smoker:
                         self.fail(f"pack_years_smoked cannot be submitted for tobacco_smoking_status = {map_json['tobacco_smoking_status']}")
+
+    def _validate_missing_reason(self, map_json, key):
+        if (key in map_json and map_json[key] is None) or key not in map_json:
+            if f"{key}_missing_reason" not in map_json or map_json[f"{key}_missing_reason"] is None:
+                self.warn(f"{key}_missing_reason required if {key} is None")
+
+
+    def _validate_date_interval(self, map_json, start_prop, end_prop, name=None):
+        if start_prop in map_json and map_json[start_prop] is not None:
+            if end_prop in map_json and map_json[end_prop] is not None:
+                if "dict" in str(type(map_json[start_prop])):
+                    start = map_json[start_prop]["month_interval"]
+                    end = map_json[end_prop]["month_interval"]
+                else:
+                    start = dateparser.parse(map_json[start_prop]).date()
+                    end = dateparser.parse(map_json[end_prop]).date()
+                if start > end:
+                    message = f"{start_prop} {start} cannot be after {end_prop} {end}."
+                    if name is not None:
+                        message = f"{name} {message}"
+                    self.fail(message)
+                    return

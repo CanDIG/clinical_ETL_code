@@ -193,6 +193,11 @@ def _date_interval(data_values, reference, date_format):
         date_resolution.
     """
     endpoint = single_val(data_values)
+    try:
+        if endpoint is not None and int(endpoint) <= 0:
+            return None
+    except ValueError:
+        pass
     if endpoint is None:
         return None
     offset = datetime.datetime.strptime(reference["offset"], "%Y-%m-%d")
@@ -234,6 +239,8 @@ def _date_interval(data_values, reference, date_format):
 
 
 def date_interval(data_values):
+    if not has_value(data_values):
+        return None
     """Calculates a date interval from a given date relative to the reference date and format specified in the manifest.
 
     Args:
@@ -330,6 +337,20 @@ def has_value(data_values):
         if not _is_null(data_values[key]):
             return True
     return False
+
+
+def missing_reason(data_values):
+    key = list(data_values.keys())[0]
+    sheet = list(data_values[key].keys())[0]
+    if not _is_null(data_values[key][sheet]):
+        try:
+            if int(data_values[key][sheet]) >= 0:
+                return None
+            elif int(data_values[key][sheet]) == -100:
+                return ("Currently incomplete")
+        except ValueError as e:
+            pass
+    return "Not available"
 
 
 def single_val(data_values):
